@@ -3,10 +3,10 @@ import { Card, Btn, Inp, Toast } from '../ui/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useForms } from '../../context/FormsContext.jsx';
 import { useToast } from '../../hooks/useToast.js';
-import { syncAllToSheets, syncCommercialsToSheets, getAccessToken } from '../../utils/sheets.js';
+import { syncAllToSheets, syncCommercialsToSheets, syncChurnCustomers, syncPIToSheets, getAccessToken } from '../../utils/sheets.js';
 import { requestSheetsToken, importFromSheets } from '../../utils/sheetsImport.js';
 import { db, isConfigured } from '../../firebase.js';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, collection, getDocs } from 'firebase/firestore';
 
 const NAVY = '#1B2B4B'; const T = '#00C3B5';
 const LS_KEY = 'fynd_of_settings';
@@ -55,8 +55,18 @@ export default function Settings() {
       setSyncStatus('Requesting Google Sheets access…');
       const token = await getAccessToken();
       const result = await syncAllToSheets(forms, msg => setSyncStatus(msg), token);
-      const comm = await syncCommercialsToSheets(forms, msg => setSyncStatus(msg), token);
-      show(`✓ Synced ${result.indexRows} OFs, ${result.serviceRows} service rows, ${comm.feeRows} commercial lines`);
+      const comm   = await syncCommercialsToSheets(forms, msg => setSyncStatus(msg), token);
+      setSyncStatus('Syncing Churn Customers tab…');
+      const churn  = await syncChurnCustomers(forms, token);
+      setSyncStatus('Syncing Proforma Invoices tab…');
+      let piCount = 0;
+      try {
+        const piSnap = await getDocs(collection(db, 'proforma_invoices'));
+        const pis = piSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const pi = await syncPIToSheets(pis, msg => setSyncStatus(msg), token);
+        piCount = pi.rows;
+      } catch(piErr) { console.warn('[PI] manual sync failed:', piErr?.message || piErr); }
+      show(`✓ Synced ${result.indexRows} OFs · ${comm.feeRows} commercial lines · ${churn.rows} churn rows · ${piCount} PI rows`);
     } catch(e) {
       setSyncStatus('Error: ' + e.message);
       show('Sync failed: ' + e.message, 'error');
