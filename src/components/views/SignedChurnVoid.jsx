@@ -430,7 +430,7 @@ export function SignedOFs() {
       });
     }
     show('Status applied: ' + r.status_requested);
-    autoSyncChurnCustomers(forms);   // refresh Churn Customers tab (incl. per-IP amounts)
+    setTimeout(() => autoSyncChurnCustomers(forms), 1500);   // small delay so Firestore read reflects the write
     notifyChurn('applied', r, { by: user?.name, amount: churnAmount ? churnAmount.toLocaleString('en-IN') : '' });
   };
 
@@ -442,6 +442,7 @@ export function SignedOFs() {
       });
     }
     show('Revenue Architect approved → sent to Finance');
+    setTimeout(() => autoSyncChurnCustomers(forms), 1500);
     notifyChurn('ra_approved', r, { by: user?.name });
   };
 
@@ -456,6 +457,7 @@ export function SignedOFs() {
       });
     }
     show('Request rejected');
+    setTimeout(() => autoSyncChurnCustomers(forms), 1500);
     notifyChurn('rejected', r, { by: user?.name, reason, stage: stage==='ra' ? 'Revenue Architect' : 'Finance' });
   };
 
@@ -487,7 +489,7 @@ export function SignedOFs() {
     }
     if (isConfigured && db) {
       await deleteDoc(doc(db,'churn_void_requests',r.id));
-      autoSyncChurnCustomers(forms);
+      setTimeout(() => autoSyncChurnCustomers(forms), 1500);
     }
     show(of ? 'Churn reversed & deleted' : 'Request deleted');
   };
@@ -496,7 +498,7 @@ export function SignedOFs() {
     if (!user?.isUniversal || !editReq) return;
     if (isConfigured && db) {
       await updateDoc(doc(db,'churn_void_requests',editReq.id), { ...patch, edited_by: user?.name, edited_at: new Date().toISOString() });
-      autoSyncChurnCustomers(forms);
+      setTimeout(() => autoSyncChurnCustomers(forms), 1500);
     }
     setEditReq(null);
     show('Request updated');
@@ -1172,7 +1174,7 @@ export function ChurnVoidRequest() {
           } : {})),
         };
         await setDoc(doc(db, 'churn_void_requests', reqId), docData);
-        if (req.status_requested === 'Churn') autoSyncChurnCustomers(forms);   // show pending churn immediately
+        if (req.status_requested === 'Churn') setTimeout(() => autoSyncChurnCustomers(forms), 1500);   // show pending churn immediately
 
         // Notify the selected Revenue Architect in the team channel (Filed → Pending RA)
         notifyChurn('filed', docData);
