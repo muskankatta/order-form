@@ -668,7 +668,8 @@ export async function syncChurnCustomers(forms, tokenIn) {
   try {
     const snap = await getDocs(collection(db, 'churn_void_requests'));
     snap.forEach(d => requests.push({ id: d.id, ...d.data() }));
-  } catch (e) { console.warn('[Churn] request fetch failed:', e?.message || e); }
+    console.log('[Churn] fetched', requests.length, 'requests from Firestore');
+  } catch (e) { console.error('[Churn] Firestore fetch FAILED:', e?.message || e); throw e; }
 
   let meta = await getMeta(sheetsId, token);
   let sheet = meta.sheets.find(s => s.properties.title === CHURN_TAB);
@@ -703,10 +704,10 @@ export function autoSyncChurnCustomers(forms) {
   try {
     if (!getSheetId()) return;
     const token = getAccessTokenSilent();
-    if (!token) return;
-    syncChurnCustomers(forms, token).catch(e => console.warn('[Churn] auto-sync skipped:', e?.message || e));
+    if (!token) { console.warn('[Churn] auto-sync skipped: no Sheets token — do a manual sync from Settings first'); return; }
+    syncChurnCustomers(forms, token).catch(e => console.error('[Churn] auto-sync FAILED:', e?.message || e));
   } catch (e) {
-    console.warn('[Churn] auto-sync error:', e?.message || e);
+    console.error('[Churn] auto-sync error:', e?.message || e);
   }
 }
 
