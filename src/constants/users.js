@@ -26,6 +26,7 @@ export const SALES_REPS = [
   { id:'1058', name:'Megha Golecha',     slack:'U49BDA6UD',   email:'meghagolecha@gofynd.com',      team:'India',  role:'Sales',           target:null,      targetCurrency:'INR' },
   { id:'3232', name:'Abhijeet Arora',    slack:'U0BMMT2S85S', email:'abhijeetarora@gofynd.com',     team:'India',  role:'Sales',           target:null,      targetCurrency:'INR' },
   { id:'2922', name:'Harsh Rohankar',    slack:'U08LBR1J7PY', email:'harshrohankar@gofynd.com',     team:'India',  role:'KAM',           target:null,      targetCurrency:'INR' },
+  { id:'3258', name:'Karan Mane',        slack:'U0C4351LE5N', email:'karanmane@gofynd.com',         team:'India',  role:'Sales',           target:null,      targetCurrency:'INR' },
   { id:'1523', name:'Foram Shah',    slack:'U02JVTQLDSP', email:'foramshah@gofynd.com',     team:'India',  role:'Onboarding',           target:null,      targetCurrency:'INR' },
   { id:'NA-IND', name:'NA', slack:'', email:'na_india', team:'India', role:'NA', target:null, targetCurrency:'INR' },
 
