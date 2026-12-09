@@ -12,19 +12,14 @@ const CHANNELS = {
 
 const SLACK_IDS = {
   'abhishekdalvi@gofynd.com':   'U0A6WDTN1K7',
-  'anshuman@gofynd.com':        'U0AD7ENHY04',
   'ashutoshrai@gofynd.com':     'U02NN4RG6JY',
   'divyakumari@gofynd.com':     'U046S3KCEMR',
-  'gauravbole@gofynd.com':      'UD51MCZT5',
   'hemantgupta@gofynd.com':     'U09D0KS8MGU',
   'kedarkulkarni@gofynd.com':   'U0332TP5GTY',
   'kunalkumar@gofynd.com':      'URU3PEGN6',
   'manishupadhyay@gofynd.com':  'U089C7U3DAN',
   'poojadwivedi@gofynd.com':    'U02CHLEB3LG',
-  'praveensharma1@gofynd.com':  'U0918EEFUKS',
   'premraja@gofynd.com':        'U04J0CW9XRA',
-  'rakeshjaiswal@gofynd.com':   'U074JJV27GW',
-  'shireenahmed@gofynd.com':    'U094CCGLYFM',
   'shwetalamba@gofynd.com':     'U03PXBAHU68',
   'swatigupta1@gofynd.com':     'U09EK4RG31B',
   'vaibhavp@gofynd.com':        'U03RT8TJY74',
@@ -33,22 +28,16 @@ const SLACK_IDS = {
   'ninadmandavkar@gofynd.com':  'U0764AWNYKX',
   'dharmendra@gofynd.com':      'U07KGJ8MTUK',
   'nayanlathiya@gofynd.com':    'U018REY8UA2',
-  'rushabhmehta1@gofynd.com':   'U08F74BT57E',
   'visheshkumar@gofynd.com':    'UFJ0SDTLH',
-  'yazdanirani@gofynd.com':     'U048V9AHNA3',
   'evaniroutray@gofynd.com':    'U05SCN10HJ4',
-  'harshkumar@gofynd.com':      'U09Q11L8E6Q',
-  'komalkarani@gofynd.com':     'U092K3NU18S',
   'novri@fynd.team':            'U07KA2RMW0N',
   'ronakmodi@gofynd.com':       'U0BDD4119',
   'vipulaggarwal@gofynd.com':   'U099PMC6FNV',
   'shubhamsoni@gofynd.com':     'U09D0KUAG76',
   'deepjindal@gofynd.com':      'U09D0KZV2A0',
   'faizanansari@gofynd.com':    'U08N41VP4JW',
-  'jatinjindal@gofynd.com':     'U08R9EXEW7J',
   'saritharavi@gofynd.com':     'U08N41SD8F4',
   'shresthgupta@gofynd.com':    'U09R6079V9N',
-  'samikshamane@gofynd.com':    'U07PSSKJG48',
   'raginivarma@gofynd.com':     'U4E0RBPJ6',
   'atharvashetye@gofynd.com':   'U01T138DQAF',
   'omkarsp@gofynd.com':         'U05PRTA46CT',
@@ -59,7 +48,6 @@ const SLACK_IDS = {
   'somaydugar@gofynd.com':      'U07H3FK41U0',
   'vikysangoi@gofynd.com':      'U3JUC5YNS',
   'roshanimohan@gofynd.com':    'UBZ21KS66',
-  'jaykaria@gofynd.com':        'U01T33X34UU',
   'aditisinha@gofynd.com':      'U092K3G6PRQ',
 };
 
@@ -134,7 +122,7 @@ function buildMessage(event, form, extra = {}) {
   if (event === 'approved' && form.of_number)        text += `• OF# assigned: ${form.of_number}\n`;
   if (event === 'signed' && form.signed_date)        text += `• Signing date: ${form.signed_date}\n`;
   if (form.committed_revenue) {
-    text += `• Value: ${form.committed_currency||'INR'} ${Number(form.committed_revenue).toLocaleString('en-IN')}\n`;
+    text += `• Value: ${form.committed_currency||'INR'} ${Number(form.committed_revenue).toLocaleString((form.committed_currency||'INR')==='INR'?'en-IN':'en-US')}\n`;
   }
   return text;
 }
