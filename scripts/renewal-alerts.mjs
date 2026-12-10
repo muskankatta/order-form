@@ -2,7 +2,7 @@
  * Renewal alerts — runs daily via GitHub Actions (.github/workflows/renewal-alerts.yml).
  *
  * Posts a ONE-TIME Slack message to the OF's team channel ~30 days before an
- * auto-renewing signed OF reaches its end date, tagging the Sales Rep, RA and RevOps.
+ * auto-renewing signed OF reaches its end date, tagging the Sales Rep, RA and Muskan (RevOps).
  * Each OF is stamped `renewal_alert_sent` so it is never pinged twice.
  *
  * Reads Firestore directly with the same client config the app uses (open rules),
@@ -22,14 +22,9 @@ const firebaseConfig = {
 const BOLTIC_URL = process.env.VITE_BOLTIC_SLACK_URL;
 
 // Keep in sync with src/utils/slack.js (team channels)
-const CHANNELS = { India: 'C0978TZNGM8', Global: 'C0978TZNGM8', RJW: 'C0B18PJMKJP' };
-// Keep in sync with src/constants/users.js REVOPS_USERS (non-universal)
-const REVOPS = [
-  { slack: 'U07PSSKJG48', team: 'India'  }, // Samiksha Mane
-  { slack: 'U01T33X34UU', team: 'India'  }, // Jay Karia
-  { slack: 'U018REY8UA2', team: 'Global' }, // Nayan Lathiya
-  { slack: 'U01T138DQAF', team: 'India'  }, // Atharva Shetye
-];
+const CHANNELS = { India: 'C0978TZNGM8', Global: 'C09CMHKF231', RJW: 'C0B18PJMKJP' };
+// RevOps contact tagged on every renewal alert
+const REVOPS_TAG = '<@U08AB8PBFPC>'; // Muskan Katta
 
 // Fire within a small window around the 30-day mark so a skipped cron run still
 // catches it; the `renewal_alert_sent` flag guarantees exactly one ping per OF.
@@ -78,20 +73,21 @@ async function main() {
     if (dd === null || dd < WINDOW_MIN || dd > WINDOW_MAX) continue;
 
     const channel = CHANNELS[f.sales_team] || CHANNELS.India;
-    const repTag = f.slack_id ? `<@${f.slack_id}>` : (f.sales_rep_name || '—');
+    const hasRep = f.sales_rep_name && f.sales_rep_name.trim() && f.sales_rep_name.trim().toUpperCase() !== 'NA';
+    const repTag = !hasRep
+      ? 'NA, KAM to take this up'
+      : (f.slack_id ? `<@${f.slack_id}>` : f.sales_rep_name);
     const raTag = (f.ra_email && f.ra_email !== 'NA')
       ? (f.ra_slack_id ? `<@${f.ra_slack_id}>` : (f.ra_name || null))
       : null;
-    const revopsScoped = REVOPS.filter(r => r.team === f.sales_team);
-    const revopsTags = (revopsScoped.length ? revopsScoped : REVOPS).map(r => `<@${r.slack}>`).join(' ');
 
     let text = `🔄 *Renewal due in 30 days* — ${f.customer_name} · *${f.of_number}*\n`;
     text += `• Renews on: ${f.end_date}\n`;
     text += `• Sales Rep: ${repTag}`;
     if (raTag) text += `   ·   RA: ${raTag}`;
-    text += `\n• RevOps: ${revopsTags}\n`;
+    text += `\n• RevOps: ${REVOPS_TAG}\n`;
     if (f.committed_revenue) {
-      text += `• Value: ${f.committed_currency || 'INR'} ${Number(f.committed_revenue).toLocaleString('en-IN')}\n`;
+      text += `• Value: ${f.committed_currency || 'INR'} ${Number(f.committed_revenue).toLocaleString((f.committed_currency || 'INR') === 'INR' ? 'en-IN' : 'en-US')}\n`;
     }
     text += `\n_Pls initiate conversation to renegotiate or we shall automatically increase 8% commercials as per applicable clauses._`;
 
