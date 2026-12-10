@@ -37,6 +37,7 @@ const PI_SAC = {'Setup Fee':'998314','One Time Fee':'998314','Subscription Fee':
 const getSAC  = ft => PI_SAC[ft]||'998314';
 const symOf = cur => ({ USD:'$', AED:'AED ', GBP:'£', EUR:'€', SGD:'SGD ', SAR:'SAR ', QAR:'QAR ', OMR:'OMR ', KWD:'KWD ' }[cur] || (cur ? cur+' ' : '₹'));
 const fmtAmt  = (n,cur) => symOf(cur)+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const slackAmt = (n,cur)=>{const c=cur||'INR';return symOf(c)+Number(n||0).toLocaleString(c==='INR'?'en-IN':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});};
 const entityOf= of => entityKeyOf(of);
 const isIndia = of => (of?.country||'').toLowerCase()==='india';   // client country only — not sales team
 const fixedTax= of => entityOf(of)==='fynd'&&isIndia(of);          // only Fynd + India client → 18% GST
@@ -74,7 +75,7 @@ async function slackPI(pi,event){
       : pi.revops_approvers_names?.[0]
         ? `*Assigned to:* ${pi.revops_approvers_names[0]}` : '';
     const msgs={
-      submitted:`🧾 *Proforma Invoice Raised* — *${pi.pi_number}*\n*Customer:* ${pi.customer_name}  |  *OF:* ${pi.of_number}\n*By:* ${salesTag}  |  *Amount:* ${fmtAmt(pi.grand_total,pi.currency)}${revopsTag?'\n'+revopsTag:''}\n⏳ Awaiting RevOps Approval\n🔗 <${PI_PLATFORM_URL}|Review on OF Platform>`,
+      submitted:`🧾 *Proforma Invoice Raised* — *${pi.pi_number}*\n*Customer:* ${pi.customer_name}  |  *OF:* ${pi.of_number}\n*By:* ${salesTag}  |  *Amount:* ${slackAmt(pi.grand_total,pi.currency)}${revopsTag?'\n'+revopsTag:''}\n⏳ Awaiting RevOps Approval\n🔗 <${PI_PLATFORM_URL}|Review on OF Platform>`,
     };
     const body={channel:ch,text:msgs[event]||''};
     if(pi.slack_thread_ts) body.thread_ts=pi.slack_thread_ts;
