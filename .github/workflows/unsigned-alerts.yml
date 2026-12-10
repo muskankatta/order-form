@@ -1,0 +1,38 @@
+name: Unsigned OF Alerts (weekly)
+
+# Every Thursday at 12:00 PM IST, posts the list of approved-but-unsigned Order Forms
+# to the India, Global and RJW Slack channels. Reuses the existing repo secrets.
+on:
+  schedule:
+    - cron: '30 6 * * 4'   # 06:30 UTC Thursday = 12:00 PM IST Thursday
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (print messages in the log, do not post to Slack)'
+        type: boolean
+        default: true
+
+jobs:
+  unsigned-alerts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Firebase SDK
+        run: npm install firebase@10 --no-save
+
+      - name: Send unsigned OF alerts
+        run: node scripts/unsigned-alerts.mjs
+        env:
+          DRY_RUN:                           ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+          VITE_FIREBASE_API_KEY:             ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN:         ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID:          ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET:      ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID:              ${{ secrets.VITE_FIREBASE_APP_ID }}
+          VITE_BOLTIC_SLACK_URL:             ${{ secrets.VITE_BOLTIC_SLACK_URL }}
