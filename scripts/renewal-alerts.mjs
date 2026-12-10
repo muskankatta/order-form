@@ -11,6 +11,34 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore, collection, getDocs, doc, updateDoc } from 'firebase/firestore';
 
+// ── Slack ID lookup ────────────────────────────────────────────────────────
+// Older OFs don't have slack_id saved on them, so fall back to the platform's own
+// user lists (src/constants/users.js) and the SLACK_IDS map in src/utils/slack.js,
+// matching by email first, then by name. If nothing matches, the plain name is used.
+import { readFileSync } from 'node:fs';
+import { SALES_REPS, REVOPS_USERS, FINANCE_USERS, REVENUE_ARCHITECTS } from '../src/constants/users.js';
+
+const SLACK_BY_EMAIL = new Map();
+const SLACK_BY_NAME  = new Map();
+for (const u of [...SALES_REPS, ...REVOPS_USERS, ...FINANCE_USERS, ...REVENUE_ARCHITECTS]) {
+  if (!u.slack) continue;
+  if (u.email) SLACK_BY_EMAIL.set(String(u.email).toLowerCase(), u.slack);
+  if (u.name && u.name !== 'NA') SLACK_BY_NAME.set(String(u.name).trim().toLowerCase(), u.slack);
+}
+try {
+  const src = readFileSync(new URL('../src/utils/slack.js', import.meta.url), 'utf8');
+  for (const m of src.matchAll(/'([^'\s]+@[^'\s]+)'\s*:\s*'(U[0-9A-Z]+)'/g)) {
+    if (!SLACK_BY_EMAIL.has(m[1].toLowerCase())) SLACK_BY_EMAIL.set(m[1].toLowerCase(), m[2]);
+  }
+} catch (e) { console.warn('Could not read slack.js SLACK_IDS:', e?.message || e); }
+
+function repSlackId(f) {
+  if (f.slack_id) return f.slack_id;
+  const byEmail = f.sales_rep_email && SLACK_BY_EMAIL.get(String(f.sales_rep_email).toLowerCase());
+  if (byEmail) return byEmail;
+  return (f.sales_rep_name && SLACK_BY_NAME.get(String(f.sales_rep_name).trim().toLowerCase())) || null;
+}
+
 const firebaseConfig = {
   apiKey:            process.env.VITE_FIREBASE_API_KEY,
   authDomain:        process.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -76,7 +104,7 @@ async function main() {
     const hasRep = f.sales_rep_name && f.sales_rep_name.trim() && f.sales_rep_name.trim().toUpperCase() !== 'NA';
     const repTag = !hasRep
       ? 'NA, KAM to take this up'
-      : (f.slack_id ? `<@${f.slack_id}>` : f.sales_rep_name);
+      : (repSlackId(f) ? `<@${repSlackId(f)}>` : f.sales_rep_name);
     const raTag = (f.ra_email && f.ra_email !== 'NA')
       ? (f.ra_slack_id ? `<@${f.ra_slack_id}>` : (f.ra_name || null))
       : null;
