@@ -20,6 +20,7 @@ const PAYMENT_MODES = ['NEFT','RTGS','Cheque','Wire Transfer','Online / UPI','Ot
 const getSAC   = ft => SAC_MAP[ft]||'998314';
 const symOf    = cur => ({USD:'$',AED:'AED ',GBP:'£',EUR:'€',SGD:'SGD ',SAR:'SAR ',QAR:'QAR ',OMR:'OMR ',KWD:'KWD '}[cur]||(cur?cur+' ':'₹'));
 const fmtAmt   = (n,cur)=>symOf(cur)+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const slackAmt = (n,cur)=>{const c=cur||'INR';return symOf(c)+Number(n||0).toLocaleString(c==='INR'?'en-IN':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});};
 const pctOf    = (col,tot)=>tot>0?Math.min(100,Math.round((col/tot)*100)):0;
 const entityOf = of=>entityKeyOf(of);
 const isIndia  = of=>(of?.country||'').toLowerCase()==='india';
@@ -44,9 +45,9 @@ async function notifyPI(pi,event){
     const financeTags = (pi.finance_approvers_slack_ids||[]).filter(Boolean).map(id=>`<@${id}>`).join(' ');
     const ofLine = pi.of_number ? `  |  *OF:* ${pi.of_number}` : '  |  _No OF (direct PI)_';
     const msgs={
-      submitted:`🧾 *Proforma Invoice Raised* — *${pi.pi_number}*\n*Customer:* ${pi.customer_name}${ofLine}\n*By:* ${pi.created_by_name}  |  *Amount:* ${fmtAmt(pi.grand_total,pi.currency)}\n⏳ Awaiting ${approverLabel} Approval${pi.is_standalone&&financeTags?`\n*Finance:* ${financeTags}`:''}`,
+      submitted:`🧾 *Proforma Invoice Raised* — *${pi.pi_number}*\n*Customer:* ${pi.customer_name}${ofLine}\n*By:* ${pi.created_by_name}  |  *Amount:* ${slackAmt(pi.grand_total,pi.currency)}\n⏳ Awaiting ${approverLabel} Approval${pi.is_standalone&&financeTags?`\n*Finance:* ${financeTags}`:''}`,
       cancelled:`🚫 *Proforma Invoice Cancelled* — *${pi.pi_number}*\n*Customer:* ${pi.customer_name}  |  *OF:* ${pi.of_number}\n*Cancelled by:* ${revopsTag}${salesTag?`  |  *Sales Rep:* ${salesTag}`:''}\n*Reason:* ${pi.revops_comment||'Not specified'}`,
-      approved: `✅ *Proforma Invoice Approved* — *${pi.pi_number}*\n*Customer:* ${pi.customer_name}  |  *Amount:* ${fmtAmt(pi.grand_total,pi.currency)}\n*Approved by:* ${revopsTag}${salesTag?`  |  *Sales Rep:* ${salesTag}`:''}\n📥 Download the PDF from the OF Platform`,
+      approved: `✅ *Proforma Invoice Approved* — *${pi.pi_number}*\n*Customer:* ${pi.customer_name}  |  *Amount:* ${slackAmt(pi.grand_total,pi.currency)}\n*Approved by:* ${revopsTag}${salesTag?`  |  *Sales Rep:* ${salesTag}`:''}\n📥 Download the PDF from the OF Platform`,
       rejected: `❌ *Proforma Invoice Rejected* — *${pi.pi_number}*\n*Customer:* ${pi.customer_name}  |  *OF:* ${pi.of_number}\n*Rejected by:* ${revopsTag}${salesTag?`  |  *Sales Rep:* ${salesTag}`:''}\n*Reason:* ${pi.revops_comment||'Not specified'}`,
     };
     const body={channel:ch,text:msgs[event]||''};if(pi.slack_thread_ts)body.thread_ts=pi.slack_thread_ts;
