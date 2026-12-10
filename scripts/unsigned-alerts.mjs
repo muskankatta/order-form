@@ -53,8 +53,25 @@ function daysSinceApproval(f) {
   return Math.max(0, Math.round((todayIST() - approved) / DAY_MS));
 }
 
+// Several Firestore documents can share one OF number (revisions / re-saves). Keep
+// ONE per OF number — the furthest-along status, then the newest — exactly like the
+// Dashboard does, so an OF that was later voided/churned/signed isn't listed as unsigned.
+const RANK = { churn:9, void:9, dropped:9, completed:6, signed:5, approved:4,
+               revops_approved:3, submitted:2, draft:1, revops_rejected:1 };
+function dedupeByOFNumber(forms) {
+  const seen = new Map(); const noNum = [];
+  for (const f of forms) {
+    if (!f.of_number) { noNum.push(f); continue; }
+    const ex = seen.get(f.of_number);
+    if (!ex) { seen.set(f.of_number, f); continue; }
+    const rf = RANK[f.status] || 0, re = RANK[ex.status] || 0;
+    if (rf > re || (rf === re && String(f.created_at || '') > String(ex.created_at || ''))) seen.set(f.of_number, f);
+  }
+  return [...seen.values(), ...noNum];
+}
+
 function isUnsigned(f) {
-  return f.status === 'approved' && !f.signed_date && !f.is_void;
+  return f.status === 'approved' && !f.signed_date && !f.is_void && !f.is_churn && !f.is_dropped;
 }
 
 function buildMessage(list) {
@@ -66,7 +83,7 @@ function buildMessage(list) {
     const days = daysSinceApproval(f);
     const daysTxt = days === null ? 'approval date not recorded' : `${days} day${days === 1 ? '' : 's'}`;
     const tag = f.slack_id ? `<@${f.slack_id}>` : (f.sales_rep_name || '—');
-    text += `${i + 1}. ${f.of_number || '(no OF#)'} - ${f.customer_name || '—'} - ${daysTxt} - ${tag}\n`;
+    text += `${i + 1}. ${String(f.of_number || '(no OF#)').trim()} - ${String(f.customer_name || '—').trim()} - ${daysTxt} - ${tag}\n`;
   });
   return text.trimEnd();
 }
@@ -95,7 +112,7 @@ async function main() {
 
   const db   = getFirestore(initializeApp(firebaseConfig));
   const snap = await getDocs(collection(db, 'order_forms'));
-  const forms = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  const forms = dedupeByOFNumber(snap.docs.map(d => ({ id: d.id, ...d.data() })));
 
   // Group unsigned OFs by team; unknown teams fall back to India (same as the app)
   const byTeam = { India: [], Global: [], RJW: [] };
