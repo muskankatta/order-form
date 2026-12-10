@@ -431,7 +431,7 @@ export function SignedOFs() {
     }
     show('Status applied: ' + r.status_requested);
     setTimeout(() => autoSyncChurnCustomers(forms), 1500);   // small delay so Firestore read reflects the write
-    notifyChurn('applied', r, { by: user?.name, amount: churnAmount ? churnAmount.toLocaleString('en-IN') : '' });
+    notifyChurn('applied', r, { by: user?.name, amount: churnAmount ? `${form?.committed_currency||'INR'} ${churnAmount.toLocaleString((form?.committed_currency||'INR')==='INR'?'en-IN':'en-US')}` : '' });
   };
 
   // Revenue Architect approves stage 1 → moves to Finance
