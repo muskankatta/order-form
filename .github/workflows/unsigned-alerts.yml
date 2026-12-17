@@ -1,10 +1,11 @@
 name: Unsigned OF Alerts (weekly)
 
-# Every Thursday at 12:00 PM IST, posts the list of approved-but-unsigned Order Forms
+# Every Thursday at ~11:47 AM IST, posts the list of approved-but-unsigned Order Forms
 # to the India, Global and RJW Slack channels. Reuses the existing repo secrets.
 on:
   schedule:
-    - cron: '30 6 * * 4'   # 06:30 UTC Thursday = 12:00 PM IST Thursday
+    # Odd minute on purpose: GitHub delays jobs scheduled on the hour/half-hour.
+    - cron: '17 6 * * 4'   # 06:17 UTC Thursday = 11:47 AM IST Thursday
   workflow_dispatch:
     inputs:
       dry_run:
