@@ -86,14 +86,28 @@ function daysSinceApproval(f) {
 // Dashboard does, so an OF that was later voided/churned/signed isn't listed as unsigned.
 const RANK = { churn:9, void:9, dropped:9, completed:6, signed:5, approved:4,
                revops_approved:3, submitted:2, draft:1, revops_rejected:1 };
+// Normalise OF numbers before comparing, so copies saved with stray spaces, different
+// dash characters or different letter case ("OF-FY-0432 ", "OF‑FY‑0432", "of-fy-0432")
+// are still recognised as the same OF.
+function ofKey(n) {
+  return String(n || '')
+    .normalize('NFKC')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')   // all dash variants → "-"
+    .replace(/\s+/g, '')                       // all spaces, incl. non-breaking
+    .toUpperCase();
+}
 function dedupeByOFNumber(forms) {
   const seen = new Map(); const noNum = [];
   for (const f of forms) {
-    if (!f.of_number) { noNum.push(f); continue; }
-    const ex = seen.get(f.of_number);
-    if (!ex) { seen.set(f.of_number, f); continue; }
+    const key = ofKey(f.of_number);
+    if (!key) { noNum.push(f); continue; }
+    const ex = seen.get(key);
+    if (!ex) { seen.set(key, f); continue; }
+    if (ex.of_number !== f.of_number) {
+      console.log(`Merged copies of ${key}: ${JSON.stringify(ex.of_number)} and ${JSON.stringify(f.of_number)}`);
+    }
     const rf = RANK[f.status] || 0, re = RANK[ex.status] || 0;
-    if (rf > re || (rf === re && String(f.created_at || '') > String(ex.created_at || ''))) seen.set(f.of_number, f);
+    if (rf > re || (rf === re && String(f.created_at || '') > String(ex.created_at || ''))) seen.set(key, f);
   }
   return [...seen.values(), ...noNum];
 }
@@ -112,7 +126,7 @@ function buildMessage(list) {
     const daysTxt = days === null ? 'approval date not recorded' : `${days} day${days === 1 ? '' : 's'}`;
     const sid = repSlackId(f);
     const tag = sid ? `<@${sid}>` : (f.sales_rep_name || '—');
-    text += `${i + 1}. ${String(f.of_number || '(no OF#)').trim()} - ${String(f.customer_name || '—').trim()} - ${daysTxt} - ${tag}\n`;
+    text += `${i + 1}. ${ofKey(f.of_number) || '(no OF#)'} - ${String(f.customer_name || '—').trim()} - ${daysTxt} - ${tag}\n`;
   });
   return text.trimEnd();
 }
